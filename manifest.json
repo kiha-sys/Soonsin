@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "한산도 슬롯 수군",
+  "short_name": "한산도수군",
+  "description": "슬롯을 돌려 수군을 소환하고 학익진으로 왜적을 막는 슬롯 × 조선 수군 디펜스 게임. 설치 없이 브라우저에서 바로, 오프라인으로도 플레이.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1228",
+  "theme_color": "#0d1228",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

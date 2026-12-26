@@ -1,0 +1,22 @@
+{
+  "name": "hansando-slot-navy",
+  "version": "2.5.0",
+  "private": true,
+  "description": "한산도 슬롯 수군 — PWA + Capacitor Android wrapper (kr.kihasys.hansando)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "www": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www/icons',{recursive:true});for(const f of ['index.html','manifest.json','sw.js','privacy.html'])fs.copyFileSync(f,'www/'+f);for(const f of fs.readdirSync('icons'))fs.copyFileSync('icons/'+f,'www/icons/'+f);\"",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:patch": "python3 scripts/patch-android.py",
+    "android:apk": "cd android && ./gradlew --no-daemon assembleDebug",
+    "android:aab": "cd android && ./gradlew --no-daemon bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2"
+  }
+}

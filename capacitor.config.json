@@ -1,0 +1,10 @@
+{
+  "appId": "kr.kihasys.hansando",
+  "appName": "한산도 슬롯 수군",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0d1228",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
