@@ -1,0 +1,160 @@
+name: Android Build (APK + AAB)
+
+# main 에 푸시할 때마다 Capacitor Android 프로젝트를 새로 만들어
+#   - app-debug.apk  (디버그 키 서명, 기기 설치 테스트용)
+#   - app-release.aab (Play 업로드용 번들; 시크릿 키스토어가 없으면 디버그 키로 서명)
+# 를 빌드하고 아티팩트 + GitHub Release 에 올린다.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'privacy.html'
+      - 'icons/**'
+      - 'android-icons/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'scripts/**'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Capacitor Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APP_VERSION_NAME: '2.5.0'
+      APP_VERSION_CODE: ${{ github.run_number }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Ensure Android SDK (platform 36 / build-tools 36)
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ] && [ -n "${ANDROID_HOME:-}" ]; then
+            SDKMANAGER="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n 1 || true)"
+          fi
+          echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+          echo "sdkmanager=${SDKMANAGER}"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          fi
+          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms" || true
+          test -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms/android-36"
+
+      - name: Install Capacitor packages
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare web assets (www/)
+        run: |
+          set -euo pipefail
+          rm -rf www && mkdir -p www
+          cp index.html manifest.json sw.js privacy.html www/
+          cp -r icons www/icons
+          ls -la www www/icons
+
+      - name: Add and sync Android platform
+        run: |
+          set -euo pipefail
+          npx cap add android
+          npx cap sync android
+
+      - name: Patch Android project (portrait, icons, splash, signing, version)
+        run: python3 scripts/patch-android.py
+
+      - name: Prepare signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/android/app/upload-keystore.jks"
+            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/upload-keystore.jks" >> "$GITHUB_ENV"
+            echo "릴리스 서명: 저장소 시크릿 업로드 키스토어 사용"
+          else
+            keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/android/app/debug-signing.keystore" \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/debug-signing.keystore" >> "$GITHUB_ENV"
+            echo "릴리스 서명: 시크릿 없음 → 임시 디버그 키로 서명 (Play 업로드 전 업로드 키 필요)"
+          fi
+          echo "ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD:-android}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=${ANDROID_KEY_ALIAS:-androiddebugkey}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=${ANDROID_KEY_PASSWORD:-android}" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Build release AAB
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace bundleRelease
+
+      - name: Collect artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/hansando-slot-navy-v${APP_VERSION_NAME}-debug.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/hansando-slot-navy-v${APP_VERSION_NAME}-release.aab"
+          ls -la dist
+          sha256sum dist/*
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hansando-slot-navy-apk-v${{ env.APP_VERSION_NAME }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload release AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hansando-slot-navy-aab-v${{ env.APP_VERSION_NAME }}
+          path: dist/*.aab
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish GitHub Release (public download link)
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="android-v${APP_VERSION_NAME}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "한산도 슬롯 수군 Android v${APP_VERSION_NAME}" \
+              --notes "자동 빌드 #${{ github.run_number }} — app-debug.apk (설치 테스트용) / app-release.aab (Play 업로드용). 워크플로 실행: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
+          gh release upload "$TAG" dist/*.apk dist/*.aab --clobber
