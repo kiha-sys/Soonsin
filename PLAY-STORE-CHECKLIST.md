@@ -10,10 +10,11 @@
 | 항목 | 상태 |
 |---|---|
 | GitHub 공개 저장소 | https://github.com/kiha-sys/Soonsin |
-| 웹(PWA) 배포 | GitHub Pages `main` / 루트 → https://kiha-sys.github.io/Soonsin/ |
+| 웹(PWA) 배포 | GitHub Pages `main` / 루트 → https://kiha-sys.github.io/Soonsin/ (HTTP 200 확인) |
 | 개인정보처리방침 | https://kiha-sys.github.io/Soonsin/privacy.html |
 | 앱 아이콘 512×512 | `icons/icon-512.png` (Play 등록용), Android 런처용은 `android-icons/` |
-| Android 빌드 | `.github/workflows/android-build.yml` → `app-debug.apk`, `app-release.aab` |
+| Android 빌드 | `.github/workflows/android-build.yml` → `app-debug.apk`, `app-release.aab` (워크플로 파일은 `ci/android-build.yml` 사본을 GitHub 웹에서 `.github/workflows/android-build.yml`로 넣으면 활성화) |
+| 빌드 산출물 | Release https://github.com/kiha-sys/Soonsin/releases/tag/android-v2.5.0 (로컬 빌드 APK·AAB) |
 | 서명 | 시크릿 없음 = 임시 디버그 키로 서명(Play 업로드 불가) → **업로드 키 등록 필요(2항)** |
 | Play 개발자 계정 | **아직 없음 → 등록 필요(1항)** |
 
@@ -59,6 +60,9 @@ gh secret set ANDROID_KEY_PASSWORD      -R kiha-sys/Soonsin   # keytool에서 �
 
 ## 3. 빌드 산출물 받기
 
+- **이미 나온 빌드 (2026-12-26 로컬 빌드, Capacitor 8.7.2 · JDK 21 · SDK 36)**: https://github.com/kiha-sys/Soonsin/releases/tag/android-v2.5.0
+  - `hansando-slot-navy-v2.5.0-debug.apk` (6.5MB) — 기기 설치 테스트용(`adb install`) · `kr.kihasys.hansando` · versionCode 1 · targetSdk 36 · portrait
+  - `hansando-slot-navy-v2.5.0-release-debugsigned.aab` (5.3MB) — Play 업로드용 번들 후보(임시 디버그 키 서명 → 2항의 업로드 키 등록 후 워크플로로 다시 빌드한 AAB를 올리는 걸 권장)
 - Actions 실행 결과(아티팩트): https://github.com/kiha-sys/Soonsin/actions/workflows/android-build.yml
   - `hansando-slot-navy-apk-v2.5.0` → `hansando-slot-navy-v2.5.0-debug.apk` (기기 설치 테스트: `adb install`)
   - `hansando-slot-navy-aab-v2.5.0` → `hansando-slot-navy-v2.5.0-release.aab` (**Play Console 업로드용**)

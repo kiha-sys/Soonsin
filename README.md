@@ -11,6 +11,7 @@
 | 앱 이름 | 한산도 슬롯 수군 |
 | 버전 | 2.5.0 (versionCode = GitHub Actions 실행 번호) |
 | 빌드 | [Actions → Android Build (APK + AAB)](../../actions/workflows/android-build.yml) |
+| 빌드 산출물 | [Release android-v2.5.0](../../releases/tag/android-v2.5.0) — 디버그 APK / 디버그 서명 AAB |
 
 ## 저장소 구성
 
